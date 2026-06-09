@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Master</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0a0a0f;color:#fff;font-family:'Segoe UI',sans-serif;min-height:100vh}
+  button{font-family:inherit;cursor:pointer;transition:all .2s}
+  button:disabled{cursor:not-allowed;opacity:.7}
+
+  /* Screens */
+  .screen{display:none;min-height:100vh;padding:20px}
+  .screen.active{display:flex}
+
+  /* HOME */
+  #home{flex-direction:column;align-items:center;justify-content:center;
+    background-image:radial-gradient(ellipse at 20% 50%,#1a0030 0%,transparent 60%),
+                     radial-gradient(ellipse at 80% 20%,#001a30 0%,transparent 60%)}
+  .home-logo{font-size:60px;text-align:center;margin-bottom:10px}
+  .home-title{font-size:42px;font-weight:900;
+    background:linear-gradient(135deg,#a78bfa,#60a5fa,#34d399);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center}
+  .home-sub{color:#888;font-size:16px;margin-top:8px;text-align:center}
+  .total-score-box{background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.3);
+    border-radius:16px;padding:12px 30px;margin:20px 0;font-size:18px;display:none}
+  .level-list{display:flex;flex-direction:column;gap:16px;width:100%;max-width:400px;margin-top:10px}
+  .level-btn{background:rgba(255,255,255,.05);border:2px solid #444;border-radius:16px;
+    padding:18px 24px;color:#fff;display:flex;align-items:center;justify-content:space-between}
+  .level-btn:hover{transform:scale(1.02)}
+  .level-btn-title{font-weight:700;font-size:18px;text-align:left}
+  .level-btn-sub{font-size:13px;color:#aaa;margin-top:4px}
+  #gen-btn{margin-top:30px;background:linear-gradient(135deg,#7c3aed,#2563eb);border:none;
+    border-radius:16px;padding:16px 40px;color:#fff;font-size:16px;font-weight:700;
+    display:none;align-items:center;gap:10px}
+
+  /* QUIZ */
+  #quiz{flex-direction:column;max-width:600px;margin:0 auto;width:100%}
+  .quiz-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .back-btn{background:rgba(255,255,255,.1);border:none;border-radius:10px;
+    color:#fff;padding:8px 14px;font-size:14px}
+  .quiz-info{text-align:center}
+  .quiz-level-label{font-size:12px;color:#888}
+  .quiz-score{font-weight:700}
+  .timer-box{background:rgba(255,255,255,.1);border-radius:10px;padding:8px 14px;
+    font-size:14px;font-weight:700}
+  .progress-bar{display:flex;gap:4px;margin-bottom:20px}
+  .progress-seg{flex:1;height:4px;border-radius:2px;background:#333}
+  .timer-track{background:#222;border-radius:8px;height:6px;margin-bottom:24px;overflow:hidden}
+  .timer-fill{height:100%;border-radius:8px;transition:width 1s linear}
+  .streak-msg{text-align:center;font-size:20px;font-weight:700;color:#ffd700;
+    margin-bottom:16px;animation:pulse .5s ease}
+  .question-box{background:rgba(255,255,255,.05);border-radius:20px;padding:24px;
+    margin-bottom:24px}
+  .question-num{font-size:13px;color:#888;margin-bottom:12px}
+  .question-text{font-size:20px;font-weight:600;line-height:1.5}
+  .options{display:flex;flex-direction:column;gap:12px}
+  .opt-btn{background:rgba(255,255,255,.06);border:1px solid #333;border-radius:14px;
+    padding:14px 18px;color:#fff;text-align:left;font-size:16px;font-weight:500;
+    display:flex;align-items:center;gap:12px}
+  .opt-btn:hover:not(:disabled){background:rgba(255,255,255,.12)}
+  .opt-letter{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;flex-shrink:0}
+  .explanation-box{margin-top:16px;background:rgba(255,255,255,.04);
+    border-radius:16px;padding:16px 18px;animation:fadeIn .4s ease;display:none}
+  .explanation-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .explanation-label{font-size:13px;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:1px}
+  .explanation-loading{display:flex;align-items:center;gap:10px;color:#888;font-size:14px}
+  .spin{display:inline-block;animation:spin 1s linear infinite}
+  .explanation-text{font-size:14px;color:#ccc;line-height:1.7;margin:0}
+  .next-btn{margin-top:16px;border-radius:14px;padding:16px;color:#fff;
+    font-size:16px;font-weight:700;border:2px solid;width:100%}
+
+  /* LEVEL COMPLETE */
+  #levelComplete{flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .grade-emoji{font-size:80px;margin-bottom:16px}
+  .complete-title{font-size:32px;font-weight:900;margin-bottom:8px}
+  .complete-sub{color:#888;margin-bottom:30px}
+  .score-card{background:rgba(255,255,255,.05);border-radius:20px;padding:30px 40px;
+    margin-bottom:30px;min-width:280px}
+  .score-big{font-size:48px;font-weight:900}
+  .score-max{color:#888;font-size:14px}
+  .score-bar-track{margin-top:16px;background:#222;border-radius:8px;height:10px;overflow:hidden}
+  .score-bar-fill{height:100%;border-radius:8px;transition:width 1s ease}
+  .score-pct{margin-top:8px;font-size:14px;color:#aaa}
+  .level-summary{display:flex;gap:12px;margin-bottom:30px}
+  .level-summary-item{background:rgba(255,255,255,.05);border:1px solid #333;
+    border-radius:12px;padding:10px 16px;text-align:center;min-width:70px}
+  .level-summary-lbl{font-size:11px;color:#888}
+  .level-summary-val{font-weight:700}
+  .complete-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .btn-home{background:rgba(255,255,255,.1);border:1px solid #444;border-radius:14px;
+    padding:14px 28px;color:#fff;font-size:15px;font-weight:600}
+  .btn-next{background:linear-gradient(135deg,#7c3aed,#2563eb);border:none;
+    border-radius:14px;padding:14px 28px;color:#fff;font-size:15px;font-weight:700}
+  .btn-gen{background:linear-gradient(135deg,#059669,#0284c7);border:none;
+    border-radius:14px;padding:14px 28px;color:#fff;font-size:15px;font-weight:700;display:none}
+
+  @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.1)}100%{transform:scale(1)}}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+  <div class="home-logo">🧠</div>
+  <h1 class="home-title">QUIZ MASTER</h1>
+  <p class="home-sub">Thử thách tri thức của bạn!</p>
+  <div class="total-score-box" id="total-score-box">🏆 Tổng điểm: <strong id="total-score-val" style="color:#a78bfa"></strong></div>
+  <div class="level-list" id="level-list"></div>
+  <button id="gen-btn" onclick="generateNewQuestions()">✨ AI tạo câu hỏi mới</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="screen">
+  <div class="quiz-header">
+    <button class="back-btn" onclick="goHome()">← Về</button>
+    <div class="quiz-info">
+      <div class="quiz-level-label" id="quiz-level-label"></div>
+      <div class="quiz-score" id="quiz-score"></div>
+    </div>
+    <div class="timer-box" id="timer-box">⏱ 20s</div>
+  </div>
+  <div class="progress-bar" id="progress-bar"></div>
+  <div class="timer-track"><div class="timer-fill" id="timer-fill" style="width:100%;background:#00e676"></div></div>
+  <div class="streak-msg" id="streak-msg" style="display:none"></div>
+  <div class="question-box" id="question-box">
+    <div class="question-num" id="question-num"></div>
+    <div class="question-text" id="question-text"></div>
+  </div>
+  <div class="options" id="options"></div>
+  <div class="explanation-box" id="explanation-box">
+    <div class="explanation-header">
+      <span style="font-size:18px">💡</span>
+      <span class="explanation-label">Giải thích</span>
+    </div>
+    <div class="explanation-loading" id="explanation-loading">
+      <span class="spin">⚙️</span> AI đang giải thích...
+    </div>
+    <p class="explanation-text" id="explanation-text" style="display:none"></p>
+  </div>
+  <button class="next-btn" id="next-btn" style="display:none" onclick="nextQuestion()"></button>
+</div>
+
+<!-- LEVEL COMPLETE -->
+<div id="levelComplete" class="screen">
+  <div class="grade-emoji" id="grade-emoji"></div>
+  <h2 class="complete-title" id="complete-title"></h2>
+  <p class="complete-sub" id="complete-sub"></p>
+  <div class="score-card">
+    <div class="score-big" id="score-big"></div>
+    <div class="score-max" id="score-max"></div>
+    <div class="score-bar-track"><div class="score-bar-fill" id="score-bar-fill"></div></div>
+    <div class="score-pct" id="score-pct"></div>
+  </div>
+  <div class="level-summary" id="level-summary"></div>
+  <div class="complete-btns">
+    <button class="btn-home" onclick="goHome()">🏠 Về trang chủ</button>
+    <button class="btn-next" id="btn-next-level" onclick="goNextLevel()">Cấp tiếp theo →</button>
+    <button class="btn-gen" id="btn-gen2" onclick="generateNewQuestions()">✨ AI tạo câu hỏi mới</button>
+  </div>
+</div>
+
+<script>
+const LEVEL_CONFIG = {
+  1:{name:"Dễ",color:"#00e676",bg:"#003300",icon:"⭐",points:10},
+  2:{name:"Trung Bình",color:"#ffab40",bg:"#332200",icon:"⭐⭐",points:20},
+  3:{name:"Khó",color:"#ff5252",bg:"#330000",icon:"⭐⭐⭐",points:30}
+};
+
+let questions = {
+  1:[
+    {q:"Thủ đô của Việt Nam là gì?",options:["Hà Nội","TP. Hồ Chí Minh","Đà Nẵng","Huế"],answer:0},
+    {q:"2 + 2 = ?",options:["3","4","5","6"],answer:1},
+    {q:"Con vật nào kêu 'gâu gâu'?",options:["Mèo","Chó","Bò","Gà"],answer:1},
+    {q:"Màu của bầu trời trong lành là gì?",options:["Xanh lá","Xanh dương","Vàng","Đỏ"],answer:1},
+    {q:"Việt Nam nằm ở châu nào?",options:["Châu Phi","Châu Mỹ","Châu Á","Châu Âu"],answer:2},
+    {q:"5 x 5 = ?",options:["20","25","30","35"],answer:1},
+    {q:"Quả nào có màu vàng và vị ngọt?",options:["Cà chua","Chuối","Dưa hấu","Bưởi"],answer:1},
+    {q:"Nước ta có bao nhiêu mùa ở miền Nam?",options:["4 mùa","3 mùa","2 mùa","1 mùa"],answer:2},
+    {q:"Con gì bơi được dưới nước?",options:["Mèo","Chó","Cá","Thỏ"],answer:2},
+    {q:"Một tuần có bao nhiêu ngày?",options:["5","6","7","8"],answer:2},
+    {q:"Ngôi sao nào gần Trái Đất nhất?",options:["Sao Hỏa","Mặt Trăng","Mặt Trời","Sao Kim"],answer:2},
+    {q:"Tiếng Anh của 'học sinh' là gì?",options:["Teacher","Student","Doctor","Engineer"],answer:1},
+    {q:"Hình vuông có bao nhiêu cạnh?",options:["3","5","4","6"],answer:2},
+    {q:"12 - 7 = ?",options:["4","5","6","7"],answer:1},
+    {q:"Loài hoa nào tượng trưng cho tình yêu?",options:["Hoa sen","Hoa hồng","Hoa cúc","Hoa lan"],answer:1},
+    {q:"Một năm có bao nhiêu tháng?",options:["10","11","12","13"],answer:2},
+    {q:"Nước H2O gồm những nguyên tố nào?",options:["Oxy và Carbon","Hydro và Carbon","Hydro và Oxy","Nitơ và Oxy"],answer:2},
+    {q:"Ai là nhân vật chính trong truyện 'Tấm Cám'?",options:["Cám","Tấm","Mẹ kế","Bụt"],answer:1},
+    {q:"Việt Nam độc lập ngày nào?",options:["1/5/1945","2/9/1945","30/4/1975","19/8/1945"],answer:1},
+    {q:"Con số nào là số chẵn?",options:["3","7","9","8"],answer:3}
+  ],
+  2:[
+    {q:"Nguyên tố hóa học nào có ký hiệu 'Fe'?",options:["Vàng","Đồng","Sắt","Bạc"],answer:2},
+    {q:"Tốc độ ánh sáng xấp xỉ bao nhiêu km/s?",options:["100.000","200.000","300.000","400.000"],answer:2},
+    {q:"Đại dương nào lớn nhất thế giới?",options:["Đại Tây Dương","Ấn Độ Dương","Thái Bình Dương","Bắc Băng Dương"],answer:2},
+    {q:"Python là gì?",options:["Một loài rắn","Ngôn ngữ lập trình","Phần mềm diệt virus","Hệ điều hành"],answer:1},
+    {q:"DNA viết tắt của gì?",options:["Digital Network Access","Deoxyribonucleic Acid","Dynamic Node Array","Data Network Algorithm"],answer:1},
+    {q:"Thành phố nào đông dân nhất thế giới?",options:["New York","Tokyo","Thượng Hải","Mumbai"],answer:1},
+    {q:"Chiến tranh thế giới thứ 2 kết thúc năm nào?",options:["1943","1944","1945","1946"],answer:2},
+    {q:"Phương trình bậc 2: x² - 5x + 6 = 0, nghiệm là?",options:["x=1,x=6","x=2,x=3","x=-2,x=-3","x=1,x=5"],answer:1},
+    {q:"Quốc gia nào lớn nhất thế giới theo diện tích?",options:["Trung Quốc","Canada","Mỹ","Nga"],answer:3},
+    {q:"Não người sử dụng bao nhiêu % điện năng cơ thể?",options:["10%","20%","30%","40%"],answer:1},
+    {q:"Ngôn ngữ nào được nói nhiều nhất thế giới?",options:["Tiếng Anh","Tiếng Tây Ban Nha","Tiếng Trung Quốc","Tiếng Pháp"],answer:2},
+    {q:"Nhiệt độ sôi của nước ở áp suất 1 atm là bao nhiêu?",options:["90°C","95°C","100°C","105°C"],answer:2},
+    {q:"Ai phát minh ra điện thoại?",options:["Thomas Edison","Alexander Bell","Nikola Tesla","Marconi"],answer:1},
+    {q:"HTTP là viết tắt của?",options:["High Transfer Text Protocol","HyperText Transfer Protocol","Host Text Transfer Page","Hyper Terminal Transfer Point"],answer:1},
+    {q:"Quốc gia nào có hình dạng giống chiếc ủng?",options:["Pháp","Hy Lạp","Ý","Tây Ban Nha"],answer:2},
+    {q:"Virus máy tính đầu tiên được tạo ra năm nào?",options:["1971","1981","1991","2001"],answer:0},
+    {q:"Định luật nào phát biểu F = ma?",options:["Định luật 1 Newton","Định luật 2 Newton","Định luật 3 Newton","Định luật Archimedes"],answer:1},
+    {q:"Cơ quan nào sản xuất insulin?",options:["Gan","Thận","Tụy","Dạ dày"],answer:2},
+    {q:"IPv4 có bao nhiêu bit?",options:["16","32","64","128"],answer:1},
+    {q:"Mặt Trăng cách Trái Đất khoảng bao nhiêu km?",options:["184.000","284.000","384.000","484.000"],answer:2}
+  ],
+  3:[
+    {q:"Thuật toán nào có độ phức tạp O(n log n) trong trường hợp tốt nhất?",options:["Bubble Sort","Selection Sort","Merge Sort","Insertion Sort"],answer:2},
+    {q:"Chuỗi Fibonacci thứ 10 là?",options:["34","55","89","144"],answer:1},
+    {q:"Nguyên tố nào có số hiệu nguyên tử 79?",options:["Bạch kim","Vàng","Bạc","Đồng"],answer:1},
+    {q:"Định lý Gödel nói về điều gì?",options:["Vật lý lượng tử","Tính không đầy đủ của hệ tiên đề","Lý thuyết xác suất","Cơ học thiên thể"],answer:1},
+    {q:"TCP/IP hoạt động ở tầng nào trong mô hình OSI?",options:["Tầng 3 & 4","Tầng 4 & 5","Tầng 3 & 5","Tầng 2 & 4"],answer:0},
+    {q:"Trong lý thuyết tương đối, E = mc² thì 'c' là?",options:["Hằng số Planck","Tốc độ ánh sáng","Điện tích electron","Hằng số Boltzmann"],answer:1},
+    {q:"Hormone nào được gọi là 'hormone hạnh phúc'?",options:["Adrenaline","Cortisol","Serotonin","Melatonin"],answer:2},
+    {q:"Bộ nhớ cache L1 thường có dung lượng bao nhiêu?",options:["4KB-64KB","1MB-4MB","4MB-16MB","16MB-32MB"],answer:0},
+    {q:"Trận Điện Biên Phủ diễn ra năm nào?",options:["1952","1953","1954","1955"],answer:2},
+    {q:"Logarithm tự nhiên của e bằng bao nhiêu?",options:["0","1","e","π"],answer:1},
+    {q:"Trong Python, GIL là gì?",options:["Global Interface Layer","Global Interpreter Lock","Generic Import List","General Input Library"],answer:1},
+    {q:"Quy trình CRISPR-Cas9 dùng để làm gì?",options:["Sao chép ADN","Chỉnh sửa gen","Tổng hợp protein","Phân tích NST"],answer:1},
+    {q:"Hằng số Avogadro có giá trị xấp xỉ?",options:["6.022×10²³","6.022×10²⁴","6.022×10²²","6.022×10²¹"],answer:0},
+    {q:"REST API sử dụng phương thức nào để xóa dữ liệu?",options:["POST","PUT","PATCH","DELETE"],answer:3},
+    {q:"Trong học máy, 'overfitting' xảy ra khi nào?",options:["Model quá đơn giản","Model học quá tốt trên training data","Thiếu dữ liệu","Learning rate quá cao"],answer:1},
+    {q:"Tế bào thần kinh truyền tín hiệu bằng gì?",options:["Điện hóa học","Ánh sáng","Từ trường","Sóng âm"],answer:0},
+    {q:"Blockchain lưu trữ dữ liệu theo cấu trúc nào?",options:["Tree","Stack","Chain of blocks (linked list)","Graph"],answer:2},
+    {q:"Nguyên lý bất định Heisenberg nói về điều gì?",options:["Năng lượng không thể tạo ra hay mất đi","Không thể đo chính xác cả vị trí và động lượng","Ánh sáng có bản chất sóng-hạt","Không gian cong quanh khối lượng"],answer:1},
+    {q:"Trong SQL, lệnh nào dùng để tạo chỉ mục?",options:["CREATE TABLE","CREATE INDEX","ALTER INDEX","MAKE INDEX"],answer:1},
+    {q:"Năm 2023, mô hình AI nào của Google được ra mắt để cạnh tranh với GPT-4?",options:["LaMDA","PaLM 2","Gemini","BERT"],answer:2}
+  ]
+};
+
+// State
+let level=1, currentQ=0, score=0, totalScore=0, selected=null, answered=false;
+let levelScores={1:0,2:0,3:0}, completedLevels=[], streak=0;
+let timeLeft=20, timerId=null;
+let abortController=null;
+
+// ---- SCREENS ----
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ---- HOME ----
+function renderHome(){
+  showScreen('home');
+  document.getElementById('quiz').style.backgroundImage='';
+
+  // total score
+  const box=document.getElementById('total-score-box');
+  if(totalScore>0){box.style.display='block';document.getElementById('total-score-val').textContent=totalScore;}
+  else box.style.display='none';
+
+  // level buttons
+  const list=document.getElementById('level-list');
+  list.innerHTML='';
+  [1,2,3].forEach(lvl=>{
+    const c=LEVEL_CONFIG[lvl];
+    const done=completedLevels.includes(lvl);
+    const btn=document.createElement('button');
+    btn.className='level-btn';
+    btn.style.background=done?'rgba(255,255,255,.05)':`${c.bg}cc`;
+    btn.style.borderColor=done?'#444':c.color;
+    btn.style.color=done?'#666':'#fff';
+    btn.innerHTML=`<div>
+      <div class="level-btn-title">${c.icon} Cấp ${lvl}: ${c.name}</div>
+      <div class="level-btn-sub">20 câu • ${c.points} điểm/câu ${done?'✅ Đã hoàn thành':''}</div>
+    </div>
+    <span style="color:${done?'#00e676':c.color};font-size:${done?22:20}px">${done?'✓':'▶'}</span>`;
+    btn.onclick=()=>startLevel(lvl);
+    list.appendChild(btn);
+  });
+
+  // gen button
+  const genBtn=document.getElementById('gen-btn');
+  if(completedLevels.length===3){genBtn.style.display='flex';}
+  else genBtn.style.display='none';
+}
+
+// ---- LEVEL ----
+function startLevel(lvl){
+  if(abortController) abortController.abort();
+  level=lvl; currentQ=0; score=0; selected=null; answered=false; streak=0;
+  timeLeft=20;
+  const cfg=LEVEL_CONFIG[lvl];
+  document.getElementById('quiz').style.backgroundImage=
+    `radial-gradient(ellipse at top, ${cfg.bg} 0%, transparent 60%)`;
+  renderQuestion();
+  showScreen('quiz');
+  startTimer();
+}
+
+function goHome(){
+  stopTimer();
+  if(abortController) abortController.abort();
+  renderHome();
+}
+
+// ---- TIMER ----
+function startTimer(){
+  stopTimer();
+  updateTimerUI();
+  timerId=setInterval(()=>{
+    if(answered) return;
+    timeLeft--;
+    updateTimerUI();
+    if(timeLeft<=0){stopTimer();handleAnswer(-1);}
+  },1000);
+}
+function stopTimer(){clearInterval(timerId);timerId=null;}
+function updateTimerUI(){
+  const color=timeLeft>10?'#00e676':timeLeft>5?'#ffab40':'#ff5252';
+  document.getElementById('timer-box').textContent=`⏱ ${timeLeft}s`;
+  document.getElementById('timer-box').style.color=color;
+  document.getElementById('timer-fill').style.width=`${(timeLeft/20)*100}%`;
+  document.getElementById('timer-fill').style.background=color;
+}
+
+// ---- RENDER QUESTION ----
+function renderQuestion(){
+  const cfg=LEVEL_CONFIG[level];
+  const q=questions[level][currentQ];
+
+  document.getElementById('quiz-level-label').textContent=`CẤP ${level} - ${cfg.name}`;
+  document.getElementById('quiz-score').textContent=`${score} điểm`;
+  document.getElementById('quiz-score').style.color=cfg.color;
+
+  // progress
+  const bar=document.getElementById('progress-bar');
+  bar.innerHTML='';
+  questions[level].forEach((_,i)=>{
+    const seg=document.createElement('div');
+    seg.className='progress-seg';
+    seg.style.background=i<currentQ?cfg.color:i===currentQ?`${cfg.color}88`:'#333';
+    bar.appendChild(seg);
+  });
+
+  // streak
+  document.getElementById('streak-msg').style.display='none';
+
+  // question
+  document.getElementById('question-num').textContent=`Câu ${currentQ+1} / ${questions[level].length}`;
+  document.getElementById('question-text').textContent=q.q;
+  document.getElementById('question-box').style.borderColor=`${cfg.color}44`;
+
+  // options
+  const opts=document.getElementById('options');
+  opts.innerHTML='';
+  q.options.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt-btn';
+    btn.innerHTML=`<span class="opt-letter">${['A','B','C','D'][i]}</span><span>${opt}</span>`;
+    btn.onclick=()=>handleAnswer(i);
+    opts.appendChild(btn);
+  });
+
+  // explanation
+  document.getElementById('explanation-box').style.display='none';
+  document.getElementById('explanation-text').style.display='none';
+  document.getElementById('explanation-loading').style.display='flex';
+  document.getElementById('explanation-text').textContent='';
+  document.getElementById('next-btn').style.display='none';
+}
+
+// ---- ANSWER ----
+function handleAnswer(idx){
+  if(answered) return;
+  stopTimer();
+  selected=idx; answered=true;
+  const cfg=LEVEL_CONFIG[level];
+  const q=questions[level][currentQ];
+  const correct=q.answer===idx;
+
+  if(correct){
+    const bonus=timeLeft>10?5:0;
+    const streakBonus=streak>=2?5:0;
+    score+=cfg.points+bonus+streakBonus;
+    streak++;
+    document.getElementById('quiz-score').textContent=`${score} điểm`;
+    if(streak>=3){
+      const sm=document.getElementById('streak-msg');
+      sm.textContent=`🔥 Combo x${streak}! +5 điểm thưởng!`;
+      sm.style.display='block';
+    }
+  } else {streak=0;document.getElementById('streak-msg').style.display='none';}
+
+  // color options
+  const btns=document.querySelectorAll('.opt-btn');
+  btns.forEach((btn,i)=>{
+    btn.disabled=true;
+    const span=btn.querySelector('span:last-child');
+    if(i===q.answer){btn.style.background='rgba(0,230,118,.2)';btn.style.border='2px solid #00e676';span.textContent=q.options[i]+' ✓';}
+    else if(i===selected&&i!==q.answer){btn.style.background='rgba(255,82,82,.2)';btn.style.border='2px solid #ff5252';span.textContent=q.options[i]+' ✗';}
+  });
+
+  // next button
+  const nb=document.getElementById('next-btn');
+  nb.textContent=currentQ+1>=questions[level].length?'🏁 Xem kết quả':'Câu tiếp →';
+  nb.style.background=`linear-gradient(135deg,${cfg.color}44,${cfg.color}88)`;
+  nb.style.borderColor=cfg.color;
+  nb.style.display='block';
+
+  // explanation for level 2+
+  if(level>=2){
+    const box=document.getElementById('explanation-box');
+    box.style.display='block';
+    box.style.borderColor=correct?'#00e67644':'#ff525244';
+    fetchExplanation(q.q, q.options, q.answer, idx);
+  }
+}
+
+// ---- EXPLANATION ----
+async function fetchExplanation(question, options, answerIdx, userIdx){
+  if(abortController) abortController.abort();
+  abortController=new AbortController();
+  const signal=abortController.signal;
+
+  document.getElementById('explanation-loading').style.display='flex';
+  document.getElementById('explanation-text').style.display='none';
+
+  try{
+    const correct=options[answerIdx];
+    const chosen=userIdx>=0?options[userIdx]:'Hết giờ (không chọn)';
+    const isCorrect=userIdx===answerIdx;
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST', signal,
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:300,
+        messages:[{role:'user',content:
+          `Câu hỏi: "${question}"\nĐáp án đúng: "${correct}"\nNgười dùng chọn: "${chosen}" (${isCorrect?'ĐÚNG':'SAI'})\n\nHãy giải thích ngắn gọn (2-3 câu) tại sao đáp án đúng là "${correct}", cung cấp thêm thông tin thú vị liên quan. Trả lời bằng tiếng Việt, không dùng markdown.`
+        }]
+      })
+    });
+    if(signal.aborted) return;
+    const data=await res.json();
+    if(signal.aborted) return;
+    const text=(data.content||[]).map(i=>i.text||'').join('').trim();
+    document.getElementById('explanation-loading').style.display='none';
+    const p=document.getElementById('explanation-text');
+    p.textContent=text||'Không thể tải giải thích.';
+    p.style.display='block';
+  } catch(e){
+    if(e.name==='AbortError') return;
+    document.getElementById('explanation-loading').style.display='none';
+    const p=document.getElementById('explanation-text');
+    p.textContent='Không thể tải giải thích lúc này.';
+    p.style.display='block';
+  }
+}
+
+// ---- NEXT QUESTION ----
+function nextQuestion(){
+  if(abortController) abortController.abort();
+  document.getElementById('streak-msg').style.display='none';
+  document.getElementById('explanation-box').style.display='none';
+
+  if(currentQ+1>=questions[level].length){
+    levelScores[level]=score;
+    totalScore=Object.values(levelScores).reduce((a,b)=>a+b,0);
+    if(!completedLevels.includes(level)) completedLevels.push(level);
+    showLevelComplete();
+  } else {
+    currentQ++;
+    selected=null; answered=false; timeLeft=20;
+    renderQuestion();
+    startTimer();
+  }
+}
+
+// ---- LEVEL COMPLETE ----
+function showLevelComplete(){
+  const cfg=LEVEL_CONFIG[level];
+  const maxScore=questions[level].length*cfg.points;
+  const pct=Math.round((score/maxScore)*100);
+  const grades=[
+    [90,'🏆','Xuất sắc!'],[70,'🥇','Giỏi!'],[50,'🥈','Khá!'],[0,'🥉','Cố gắng hơn!']
+  ];
+  const [,emoji,text]=grades.find(([t])=>pct>=t);
+
+  document.getElementById('grade-emoji').textContent=emoji;
+  document.getElementById('complete-title').textContent=`Cấp ${level} Hoàn Thành!`;
+  document.getElementById('complete-sub').textContent=text;
+  document.getElementById('score-big').textContent=score;
+  document.getElementById('score-big').style.color=cfg.color;
+  document.getElementById('score-max').textContent=`điểm / ${maxScore} điểm tối đa`;
+  document.getElementById('score-bar-fill').style.width=`${pct}%`;
+  document.getElementById('score-bar-fill').style.background=cfg.color;
+  document.getElementById('score-pct').textContent=`${pct}% chính xác`;
+  document.getElementById('levelComplete').style.backgroundImage=
+    `radial-gradient(ellipse at center,${cfg.bg} 0%,transparent 70%)`;
+
+  // summary
+  const sum=document.getElementById('level-summary');
+  sum.innerHTML='';
+  [1,2,3].forEach(lvl=>{
+    const c=LEVEL_CONFIG[lvl];
+    const done=completedLevels.includes(lvl);
+    const div=document.createElement('div');
+    div.className='level-summary-item';
+    div.style.background=done?`${c.color}22`:'rgba(255,255,255,.05)';
+    div.style.borderColor=done?c.color:'#333';
+    div.innerHTML=`<div class="level-summary-lbl">Cấp ${lvl}</div>
+      <div class="level-summary-val" style="color:${c.color}">${done?levelScores[lvl]:'--'}</div>`;
+    sum.appendChild(div);
+  });
+
+  const allDone=completedLevels.length===3;
+  document.getElementById('btn-next-level').style.display=allDone?'none':'block';
+  const bg2=document.getElementById('btn-gen2');
+  bg2.style.display=allDone?'block':'none';
+
+  showScreen('levelComplete');
+}
+
+function goNextLevel(){
+  const next=[1,2,3].find(l=>!completedLevels.includes(l));
+  if(next) startLevel(next);
+}
+
+// ---- GENERATE NEW QUESTIONS ----
+async function generateNewQuestions(){
+  const btn1=document.getElementById('gen-btn');
+  const btn2=document.getElementById('btn-gen2');
+  [btn1,btn2].forEach(b=>{b.disabled=true;b.textContent='⚙️ AI đang tạo câu hỏi mới...';});
+
+  const levelNames={
+    1:'rất dễ (kiến thức phổ thông cơ bản)',
+    2:'trung bình (kiến thức THPT/đại học cơ bản)',
+    3:'khó (kiến thức chuyên sâu, kỹ thuật, khoa học)'
+  };
+  const newQ={...questions};
+
+  for(let lvl=1;lvl<=3;lvl++){
+    try{
+      const res=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          model:'claude-sonnet-4-20250514',max_tokens:3000,
+          messages:[{role:'user',content:
+            `Tạo 20 câu hỏi trắc nghiệm ${levelNames[lvl]} bằng tiếng Việt. Mỗi câu có 4 đáp án, chỉ 1 đáp án đúng. Các câu hỏi phải KHÁC HOÀN TOÀN so với bộ câu hỏi cũ. Trả về JSON thuần túy theo định dạng này, không có markdown hay giải thích:\n[{"q":"câu hỏi","options":["A","B","C","D"],"answer":0},...]\nTrong đó "answer" là index (0-3) của đáp án đúng. Đảm bảo đa dạng chủ đề: lịch sử, khoa học, toán học, địa lý, văn học, công nghệ, thể thao, âm nhạc.`
+          }]
+        })
+      });
+      const data=await res.json();
+      const text=(data.content||[]).map(i=>i.text||'').join('');
+      const clean=text.replace(/```json|```/g,'').trim();
+      const parsed=JSON.parse(clean);
+      if(Array.isArray(parsed)&&parsed.length>=20) newQ[lvl]=parsed.slice(0,20);
+    } catch(e){console.error('Gen error level',lvl,e);}
+  }
+
+  questions=newQ;
+  completedLevels=[]; levelScores={1:0,2:0,3:0}; totalScore=0;
+  [btn1,btn2].forEach(b=>{b.disabled=false;b.textContent='✨ AI tạo câu hỏi mới';});
+  renderHome();
+}
+
+// Init
+renderHome();
+</script>
+</body>
+</html>
